@@ -1,0 +1,391 @@
+{
+ "title": "Sherin Mathew",
+ "intro": "Paintings of animals, birds, flowers, people and light. Walk through the rooms, or step inside with a VR headset.",
+ "instagram": "https://www.instagram.com/sherin.mathew.art/",
+ "rooms": [
+  {
+   "name": "Animals",
+   "wall": "#3f5148",
+   "works": [
+    {
+     "title": "Deer",
+     "image": "art/deer.jpg",
+     "aspect": 0.7931
+    },
+    {
+     "title": "Tiger",
+     "image": "art/tiger.jpg",
+     "aspect": 1.2097,
+     "year": "2021"
+    },
+    {
+     "title": "Lion",
+     "image": "art/lion.jpg",
+     "aspect": 0.8325,
+     "year": "2021"
+    },
+    {
+     "title": "Red squirrel",
+     "image": "art/red-squirrel.jpg",
+     "aspect": 0.8375
+    },
+    {
+     "title": "Cat in the light",
+     "image": "art/cat-in-the-light.jpg",
+     "aspect": 0.7525
+    },
+    {
+     "title": "Pug",
+     "image": "art/pug.jpg",
+     "aspect": 0.825
+    },
+    {
+     "title": "Raccoon",
+     "image": "art/raccoon.jpg",
+     "aspect": 1.1985
+    },
+    {
+     "title": "Betta fish",
+     "image": "art/betta-fish.jpg",
+     "aspect": 0.8141,
+     "year": "2021"
+    },
+    {
+     "title": "Grey cat looking up",
+     "image": "art/grey-cat-looking-up.jpg",
+     "aspect": 1.1511
+    },
+    {
+     "title": "Dog",
+     "image": "art/dog.jpg",
+     "aspect": 1.3687
+    },
+    {
+     "title": "Leopard in the dark",
+     "image": "art/leopard-in-the-dark.jpg",
+     "aspect": 0.5625
+    },
+    {
+     "title": "Blue butterfly",
+     "image": "art/blue-butterfly.jpg",
+     "aspect": 0.7494
+    },
+    {
+     "title": "Green butterfly",
+     "image": "art/green-butterfly.jpg",
+     "aspect": 0.5125
+    }
+   ]
+  },
+  {
+   "name": "Birds",
+   "wall": "#2f5a63",
+   "works": [
+    {
+     "title": "Peacock",
+     "image": "art/peacock.jpg",
+     "aspect": 1.08
+    },
+    {
+     "title": "Blue and gold macaw",
+     "image": "art/blue-and-gold-macaw.jpg",
+     "aspect": 0.6094,
+     "medium": "Acrylic on canvas",
+     "size": "25 × 15 inches"
+    },
+    {
+     "title": "Snowy owl",
+     "image": "art/snowy-owl.jpg",
+     "aspect": 1.371
+    },
+    {
+     "title": "Hyacinth macaw",
+     "image": "art/hyacinth-macaw.jpg",
+     "aspect": 1.213,
+     "year": "2021"
+    },
+    {
+     "title": "Sun conure",
+     "image": "art/sun-conure.jpg",
+     "aspect": 0.8195
+    },
+    {
+     "title": "Racket-tailed drongo",
+     "image": "art/racket-tailed-drongo.jpg",
+     "aspect": 0.6475
+    },
+    {
+     "title": "Coucal",
+     "image": "art/coucal.jpg",
+     "aspect": 0.5444
+    },
+    {
+     "title": "Macaw on grey",
+     "image": "art/macaw-on-grey.jpg",
+     "aspect": 1.7778
+    },
+    {
+     "title": "Robin",
+     "image": "art/robin.jpg",
+     "aspect": 1.3322
+    },
+    {
+     "title": "Heron",
+     "image": "art/heron.jpg",
+     "aspect": 1.1158
+    },
+    {
+     "title": "Swamphen",
+     "image": "art/swamphen.jpg",
+     "aspect": 0.6475
+    },
+    {
+     "title": "Duckling",
+     "image": "art/duckling.jpg",
+     "aspect": 0.8294
+    }
+   ]
+  },
+  {
+   "name": "Flowers",
+   "wall": "#5a4660",
+   "works": [
+    {
+     "title": "Purple tulip",
+     "image": "art/purple-tulip.jpg",
+     "aspect": 0.8451,
+     "year": "2021"
+    },
+    {
+     "title": "Red gerbera",
+     "image": "art/red-gerbera.jpg",
+     "aspect": 1.0107
+    },
+    {
+     "title": "Frangipani",
+     "image": "art/frangipani.jpg",
+     "aspect": 0.845
+    },
+    {
+     "title": "Iris with dew",
+     "image": "art/iris-with-dew.jpg",
+     "aspect": 1.3333
+    },
+    {
+     "title": "Hibiscus",
+     "image": "art/hibiscus.jpg",
+     "aspect": 1.3446
+    },
+    {
+     "title": "Blue pea flower",
+     "image": "art/blue-pea-flower.jpg",
+     "aspect": 0.5994
+    },
+    {
+     "title": "Ladybird",
+     "image": "art/ladybird.jpg",
+     "aspect": 0.8325
+    },
+    {
+     "title": "Red pea flower",
+     "image": "art/red-pea-flower.jpg",
+     "aspect": 0.6875
+    },
+    {
+     "title": "Hydrangea in a vase",
+     "image": "art/hydrangea-in-a-vase.jpg",
+     "aspect": 0.45
+    },
+    {
+     "title": "Leaf with a drop of water",
+     "image": "art/leaf-with-a-drop-of-water.jpg",
+     "aspect": 1.3356
+    }
+   ]
+  },
+  {
+   "name": "People",
+   "wall": "#6a4a3c",
+   "works": [
+    {
+     "title": "Two dancers",
+     "image": "art/two-dancers.jpg",
+     "aspect": 0.5625
+    },
+    {
+     "title": "Woman holding a child",
+     "image": "art/woman-holding-a-child.jpg",
+     "aspect": 0.8263
+    },
+    {
+     "title": "Reading by lamplight",
+     "image": "art/reading-by-lamplight.jpg",
+     "aspect": 0.8387
+    },
+    {
+     "title": "Woman in white",
+     "image": "art/woman-in-white.jpg",
+     "aspect": 0.7319
+    },
+    {
+     "title": "Portrait in pencil",
+     "image": "art/portrait-in-pencil.jpg",
+     "aspect": 0.75
+    },
+    {
+     "title": "Boy reading",
+     "image": "art/boy-reading.jpg",
+     "aspect": 1.3378
+    },
+    {
+     "title": "Girl with a candle",
+     "image": "art/girl-with-a-candle.jpg",
+     "aspect": 1.3333
+    },
+    {
+     "title": "Child and two candles",
+     "image": "art/child-and-two-candles.jpg",
+     "aspect": 1.2546
+    },
+    {
+     "title": "Baby in a Santa hat",
+     "image": "art/baby-in-a-santa-hat.jpg",
+     "aspect": 1.194
+    }
+   ]
+  },
+  {
+   "name": "Everyday things",
+   "wall": "#4a5258",
+   "works": [
+    {
+     "title": "Cherry cupcake",
+     "image": "art/cherry-cupcake.jpg",
+     "aspect": 0.8081
+    },
+    {
+     "title": "Red van",
+     "image": "art/red-van.jpg",
+     "aspect": 1.4747
+    },
+    {
+     "title": "Red car",
+     "image": "art/red-car.jpg",
+     "aspect": 1.0
+    },
+    {
+     "title": "Green grapes",
+     "image": "art/green-grapes.jpg",
+     "aspect": 1.7778
+    },
+    {
+     "title": "Fried egg",
+     "image": "art/fried-egg.jpg",
+     "aspect": 1.2066
+    },
+    {
+     "title": "Light bulb in the grass",
+     "image": "art/light-bulb-in-the-grass.jpg",
+     "aspect": 1.4035
+    }
+   ]
+  },
+  {
+   "name": "Light and faith",
+   "wall": "#3a3f5c",
+   "works": [
+    {
+     "title": "Fire dance",
+     "image": "art/fire-dance.jpg",
+     "aspect": 1.907
+    },
+    {
+     "title": "Nativity",
+     "image": "art/nativity.jpg",
+     "aspect": 0.795
+    },
+    {
+     "title": "Crucifixion",
+     "image": "art/crucifixion.jpg",
+     "aspect": 1.3333
+    },
+    {
+     "title": "Angel",
+     "image": "art/angel.jpg",
+     "aspect": 0.8152
+    },
+    {
+     "title": "Clay lamp",
+     "image": "art/clay-lamp.jpg",
+     "aspect": 1.5009
+    },
+    {
+     "title": "Hanging lamp",
+     "image": "art/hanging-lamp.jpg",
+     "aspect": 1.1765
+    },
+    {
+     "title": "Candle and match",
+     "image": "art/candle-and-match.jpg",
+     "aspect": 0.6656
+    },
+    {
+     "title": "Hand with a lantern",
+     "image": "art/hand-with-a-lantern.jpg",
+     "aspect": 0.75
+    },
+    {
+     "title": "City tram in the rain",
+     "image": "art/city-tram-in-the-rain.jpg",
+     "aspect": 0.8201
+    },
+    {
+     "title": "Full moon",
+     "image": "art/full-moon.jpg",
+     "aspect": 0.6853
+    }
+   ]
+  },
+  {
+   "name": "Films",
+   "wall": "#2e3338",
+   "works": [
+    {
+     "title": "Fire dance, on film",
+     "type": "reel",
+     "video": "art/fire-dance-on-film.mp4",
+     "poster": "art/fire-dance-on-film.jpg",
+     "aspect": 0.5625
+    },
+    {
+     "title": "Two dancers, in progress",
+     "type": "reel",
+     "video": "art/two-dancers-in-progress.mp4",
+     "poster": "art/two-dancers-in-progress.jpg",
+     "aspect": 0.5625
+    },
+    {
+     "title": "Snowy owl, in progress",
+     "type": "reel",
+     "video": "art/snowy-owl-in-progress.mp4",
+     "poster": "art/snowy-owl-in-progress.jpg",
+     "aspect": 0.5625
+    },
+    {
+     "title": "Lantern, up close",
+     "type": "reel",
+     "video": "art/lantern-up-close.mp4",
+     "poster": "art/lantern-up-close.jpg",
+     "aspect": 0.5621
+    },
+    {
+     "title": "Leopard, on film",
+     "type": "reel",
+     "video": "art/leopard-on-film.mp4",
+     "poster": "art/leopard-on-film.jpg",
+     "aspect": 0.5625
+    }
+   ]
+  }
+ ]
+}

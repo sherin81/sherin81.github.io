@@ -1,23 +1,52 @@
-<html>
-  <head>
-    <title>Art Gallery</title>
-    <style>body { margin: 0; }</style>
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  </head>
-  <body>
-    <!-- Attachment point for your app -->
-    <div id="container"></div>
-    <script src="./client.bundle.js"></script>
-    <script>
-      // Initialize the React 360 application
-      React360.init(
-        'index.bundle.js',
-        document.getElementById('container'),
-        {
-          assetRoot: 'static_assets/',
-        }
-      );
-    </script>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sherin Mathew</title>
+<meta name="description" content="A walk-through gallery of original paintings, viewable in a browser or a VR headset.">
+<meta property="og:title" content="Sherin Mathew, art gallery">
+<meta property="og:description" content="A walk-through gallery of original paintings, viewable in a browser or a VR headset.">
+<meta property="og:image" content="https://sherin81.github.io/art/deer.jpg">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="scene" aria-label="3D gallery. Use the list of works for a text version."></canvas>
 
+<main id="intro">
+  <h1 id="site-title">Sherin Mathew</h1>
+  <p id="site-intro"></p>
+  <div class="actions">
+    <button id="enter" class="primary" disabled>Opening the gallery…</button>
+    <button class="vr" hidden>Enter in VR</button>
+    <button class="open-list">See all works as a list</button>
+  </div>
+  <p class="hint" id="controls-hint"></p>
+</main>
+
+<nav id="bar" hidden aria-label="Gallery controls">
+  <button id="prev" aria-label="Previous work">←</button>
+  <p id="caption" aria-live="polite"></p>
+  <button id="next" aria-label="Next work">→</button>
+</nav>
+<div id="corner" hidden>
+  <button class="vr" hidden>Enter in VR</button>
+  <button class="open-list">All works</button>
+</div>
+
+<dialog id="list" aria-labelledby="list-title">
+  <header><h2 id="list-title">All works</h2><button class="close">Close</button></header>
+  <div id="list-body"></div>
+  <p><a href="360/">Visit the earlier 360° rooms</a> <a id="instagram" hidden>Follow on Instagram</a></p>
+</dialog>
+
+<dialog id="viewer" aria-label="Selected work">
+  <header><h2 id="viewer-title"></h2><button class="close">Close</button></header>
+  <div id="viewer-body"></div>
+</dialog>
+
+<script type="module" src="gallery.js"></script>
+</body>
+</html>
