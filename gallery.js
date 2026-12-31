@@ -1,5 +1,6 @@
 // Walk-through gallery. All content comes from artworks.json; the building sizes itself to fit.
 import * as THREE from 'three';
+import { lit, describeRooms, sunShafts, lampBeams, dustMotes, normalMap, draw, roomReflections } from './light.js';
 
 const $ = (s) => document.querySelector(s);
 const W = 11, H = 4.6;                       // room width and height, metres
@@ -47,10 +48,14 @@ renderer.xr.setFoveation(0.7);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#1c231f');
-scene.add(new THREE.HemisphereLight('#ffffff', '#b3a08a', 2.5));
-const sun = new THREE.DirectionalLight('#fff4e2', 0.9);
-sun.position.set(2, 6, 4);
-scene.add(sun);
+renderer.toneMapping = THREE.CustomToneMapping;   // the colour grade in light.js
+renderer.toneMappingExposure = 0.85;
+scene.environment = roomReflections(renderer);
+scene.environmentIntensity = 0.8;
+const overhead = new THREE.DirectionalLight('#e9f0ff', 0.55);   // soft skylight, picks out the frame mouldings
+overhead.position.set(0, 6, 0);
+scene.add(overhead);
+const time = { value: 0 };                   // drives the drifting dust
 
 // The rig stands on the floor. On screens it carries the yaw; in VR the headset moves inside it.
 const rig = new THREE.Group();
@@ -72,17 +77,10 @@ function canvasTexture(w, h, draw) {
 let seed = 7;
 const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-const wallShade = canvasTexture(4, 256, (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, h);
-  [[0, '#bdbdbd'], [0.12, '#e8e8e8'], [0.35, '#ffffff'], [0.8, '#dcdcdc'], [1, '#9c9c9c']].forEach(([p, c]) => s.addColorStop(p, c));
-  g.fillStyle = s; g.fillRect(0, 0, w, h);
-});
-wallShade.repeat.set(1, 1 / H);              // wall geometry uses metres as UVs
-
 const pool = canvasTexture(256, 256, (g, w, h) => {
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
   const s = g.createRadialGradient(w / 2, h * 0.44, 0, w / 2, h * 0.5, w / 2);
-  [[0, '#6f6759'], [0.45, '#453f36'], [0.8, '#15130f'], [1, '#000000']].forEach(([p, c]) => s.addColorStop(p, c));
+  [[0, '#a89a82'], [0.45, '#6b604f'], [0.8, '#211d17'], [1, '#000000']].forEach(([p, c]) => s.addColorStop(p, c));
   g.fillStyle = s; g.fillRect(0, 0, w, h);
 });
 
@@ -92,33 +90,66 @@ const shadow = canvasTexture(128, 128, (g, w) => {
   g.fillStyle = s; g.fillRect(0, 0, w, w);
 });
 
-const oak = canvasTexture(1024, 1024, (g, size) => {
-  // Herringbone that repeats every 12 plank widths, drawn twice per side so the grain varies.
-  const N = 24, L = 6, u = size / N;
+// Herringbone oak, drawn three times from the same plan: colour, height and roughness.
+function herringbone(g, size, layer) {
+  const N = 24, L = 6, u = size / N;         // repeats every 12 plank widths; two repeats per side
+  seed = 7;
   const plank = (x, y, w, h) => {
-    const tone = 66 + rand() * 9, hue = 29 + rand() * 5;
-    for (const dx of [-N, 0]) for (const dy of [-N, 0]) {
-      const X = (x + dx) * u, Y = (y + dy) * u;
-      g.fillStyle = `hsl(${hue} 34% ${tone}%)`; g.fillRect(X, Y, w * u, h * u);
-      g.strokeStyle = 'rgba(70,42,20,.38)'; g.lineWidth = 1.5; g.strokeRect(X, Y, w * u, h * u);
+    const a = rand(), b = rand(), c = rand();
+    const each = (fn) => { for (const dx of [-N, 0]) for (const dy of [-N, 0]) fn((x + dx) * u, (y + dy) * u); };
+    each((X, Y) => {
+      const grey = (v) => `rgb(${v},${v},${v})`;
+      g.fillStyle = layer === 'colour' ? `hsl(${28 + b * 6} ${30 + c * 8}% ${50 + a * 12}%)` : layer === 'height' ? grey(190 + Math.round(b * 40)) : grey(88 + Math.round(c * 60));
+      g.fillRect(X, Y, w * u, h * u);
+    });
+    for (let i = 0; i < 9; i++) {
+      const o = rand() * 0.92, t = 1 + rand() * 2;
+      g.fillStyle = layer === 'colour' ? 'rgba(66,38,16,.12)' : layer === 'height' ? 'rgba(90,90,90,.25)' : 'rgba(200,200,200,.12)';
+      each((X, Y) => (w > h ? g.fillRect(X, Y + o * u, w * u, t) : g.fillRect(X + o * u, Y, t, h * u)));
     }
-    g.fillStyle = 'rgba(95,60,30,.09)';
-    for (let i = 0; i < 6; i++) {
-      const o = rand() * 0.85;
-      for (const dx of [-N, 0]) for (const dy of [-N, 0]) {
-        if (w > h) g.fillRect((x + dx) * u, (y + dy + o) * u, w * u, 2);
-        else g.fillRect((x + dx + o) * u, (y + dy) * u, 2, h * u);
-      }
-    }
+    g.lineWidth = 2; g.strokeStyle = layer === 'colour' ? 'rgba(48,27,12,.55)' : layer === 'height' ? 'rgb(70,70,70)' : 'rgb(215,215,215)';
+    each((X, Y) => g.strokeRect(X, Y, w * u, h * u));
   };
   const m = (v) => ((v % N) + N) % N;
   for (let i = 0; i < N; i++) for (const k of [0, 2 * L]) {
     plank(m(i + k), i, L, 1);
     plank(m(i + k), m(i - 2 * L + 1), 1, L);
   }
+}
+const oak = canvasTexture(1024, 1024, (g, n) => herringbone(g, n, 'colour'));
+const oakNormal = normalMap(draw(1024, 1024, (g, n) => herringbone(g, n, 'height')), 0.9);
+const oakRough = new THREE.CanvasTexture(draw(512, 512, (g, n) => herringbone(g, n, 'rough')));
+for (const t of [oak, oakNormal, oakRough]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.rotation = Math.PI / 4; t.repeat.set(W / 2.4, W / 2.4); }
+
+// Hand-trowelled plaster, leather grain and walnut
+const blotches = (g, w, count, size, alpha) => {
+  for (let i = 0; i < count; i++) {
+    const x = rand() * w, y = rand() * w, q = size * (0.4 + rand()), v = rand() < 0.5 ? 60 : 200;
+    for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]) {
+      if (x + dx < -q || x + dx > w + q || y + dy < -q || y + dy > w + q) continue;
+      const s = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q);
+      s.addColorStop(0, `rgba(${v},${v},${v},${alpha})`); s.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      g.fillStyle = s; g.fillRect(x + dx - q, y + dy - q, 2 * q, 2 * q);
+    }
+  }
+};
+const grain = (n, size, alpha) => (g, w) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, w); blotches(g, w, n, size, alpha); };
+const plaster = normalMap(draw(512, 512, (g, w) => { grain(500, 46, 0.22)(g, w); blotches(g, w, 5000, 3, 0.3); }), 0.75);
+plaster.repeat.set(0.5, 0.5);                // wall geometry uses metres as UVs
+const leather = normalMap(draw(256, 256, grain(3500, 5, 0.6)), 1.6);
+leather.repeat.set(5, 5);
+const woodGrain = (light) => (g, w) => {
+  g.fillStyle = light ? '#808080' : '#4a2f1f'; g.fillRect(0, 0, w, w);
+  for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(${rand() < 0.6 ? '14,7,3' : light ? '220,220,220' : '128,84,52'},${0.1 + rand() * 0.2})`; g.fillRect(0, rand() * w, w, 0.5 + rand() * 3); }
+};
+const walnut = canvasTexture(256, 256, woodGrain(false));
+walnut.wrapS = walnut.wrapT = THREE.RepeatWrapping;
+const walnutNormal = normalMap(draw(256, 256, woodGrain(true)), 0.7);
+// Occlusion where a frame meets the wall: a blurred rectangle, dropped slightly because light comes from above
+const contact = canvasTexture(256, 256, (g, w) => {
+  g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 34; g.shadowOffsetX = 1000;
+  g.fillStyle = '#000'; for (let i = 0; i < 2; i++) g.fillRect(40 - 1000, 40, w - 80, w - 80);
 });
-oak.wrapS = oak.wrapT = THREE.RepeatWrapping;
-oak.rotation = Math.PI / 4;
 
 function wrap(g, text, width) {
   const lines = [''];
@@ -162,19 +193,23 @@ const reelScreen = (w) => canvasTexture(432, 768, (g, cw, ch) => {
 const unlit = canvasTexture(4, 4, (g) => { g.fillStyle = '#3a3833'; g.fillRect(0, 0, 4, 4); });  // shown until a picture arrives
 
 /* ---------- building ---------- */
-const lam = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra });
+const setting = { H, W, rooms: data.rooms.length };
+const pbr = (color, roughness, metalness = 0, extra = {}) => lit(new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra }), setting);
+const soft = (v) => new THREE.Vector2(v, v);
 const mats = {
-  trim: lam('#e6e4dc'), ceiling: lam('#f2f1ec', { emissive: '#77756f' }), frame: lam('#2b2420'), rail: lam('#23282a'),
-  mount: lam('#f4f2eb'), seat: lam('#6b4a33'), leg: lam('#2a2c2c'),
-  sky: new THREE.MeshBasicMaterial({ color: '#fbfdff' }),
-  pool: new THREE.MeshBasicMaterial({ map: pool, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }),
-  shadow: new THREE.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false }),
+  trim: pbr('#d9d6cc', 0.42), ceiling: pbr('#e4e2da', 0.95),
+  frame: pbr('#ffffff', 0.38, 0, { map: walnut, normalMap: walnutNormal, normalScale: soft(0.5) }),
+  slip: pbr('#d9a94e', 0.3, 1), rail: pbr('#24282a', 0.45, 0.6), leg: pbr('#a9a59c', 0.28, 1),
+  mount: pbr('#e6e2d6', 0.95), seat: pbr('#3f2415', 0.46, 0, { normalMap: leather, normalScale: soft(0.55) }),
+  sky: new THREE.MeshBasicMaterial({ color: new THREE.Color('#eef5ff').multiplyScalar(4) }),
+  contact: new THREE.MeshBasicMaterial({ map: contact, transparent: true, opacity: 0.8, depthWrite: false }),
 };
 const unitBox = new THREE.BoxGeometry(1, 1, 1), unitPlane = new THREE.PlaneGeometry(1, 1);
 
 const building = new THREE.Group();          // everything the polished floor reflects
 scene.add(building);
 const itemOf = new Map();                   // picture mesh -> hanging
+const pools = new Set();                     // lamp-light materials, one per room
 const blockers = [], hangings = [], rooms = [], walkable = [];
 
 const roomAt = (zz) => { const i = rooms.findIndex((r) => zz >= r.end - WALL / 2); return i < 0 ? rooms.length - 1 : i; };
@@ -204,6 +239,38 @@ function wall(mat, width, x, z, turn, door) {
   return g;
 }
 
+const cushionShape = (() => {
+  const s = new THREE.Shape(), x = 0.27, y = 1.02, c = 0.05;
+  s.moveTo(-x + c, -y).lineTo(x - c, -y).quadraticCurveTo(x, -y, x, -y + c).lineTo(x, y - c).quadraticCurveTo(x, y, x - c, y)
+    .lineTo(-x + c, y).quadraticCurveTo(-x, y, -x, y - c).lineTo(-x, -y + c).quadraticCurveTo(-x, -y, -x + c, -y);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelThickness: 0.025, bevelSize: 0.03, bevelSegments: 4, curveSegments: 5 });
+})();
+
+// A mitred moulding around a w x h opening. profile: [outward, forward] points from the inner edge out.
+function moulding(w, h, profile) {
+  const pos = [], uv = [], index = [], q = (side, o, along) => {
+    const hw = w / 2 + o, hh = h / 2 + o;
+    return [[along * hw, -hh], [hw, along * hh], [-along * hw, hh], [-hw, -along * hh]][side];
+  };
+  for (let side = 0; side < 4; side++) {
+    let v = 0;
+    for (let i = 0; i < profile.length - 1; i++) {
+      const [o0, z0] = profile[i], [o1, z1] = profile[i + 1], b = pos.length / 3, step = Math.hypot(o1 - o0, z1 - z0);
+      const run = side % 2 ? h : w;
+      for (const [o, zz, along, vv] of [[o0, z0, -1, v], [o0, z0, 1, v], [o1, z1, 1, v + step], [o1, z1, -1, v + step]]) {
+        pos.push(...q(side, o, along), zz); uv.push((along * run) / 2 / 0.6 + side * 0.37, vv / 0.12);
+      }
+      v += step;
+      index.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index); g.computeVertexNormals();
+  return g;
+}
+
 let z = 0;
 data.rooms.forEach((room, r) => {
   const last = r === data.rooms.length - 1;
@@ -212,7 +279,11 @@ data.rooms.forEach((room, r) => {
   const left = list.splice(0, Math.ceil(list.length / 2)), right = list;
   const D = Math.max(9, Math.max(left.length, right.length) * 3.4 + 2.4);
   const near = z, end = z - D, mid = z - D / 2;
-  const mat = lam(room.wall, { map: wallShade });
+  const mat = pbr(room.wall, 0.82, 0, { normalMap: plaster, normalScale: soft(0.45) });
+  // Lamp light takes on the wall's own colour, as it would on real paint
+  const tint = new THREE.Color(room.wall); tint.multiplyScalar(0.75 / Math.max(tint.r, tint.g, tint.b)).lerp(new THREE.Color('#ffffff'), 0.18);
+  room.pool = new THREE.MeshBasicMaterial({ map: pool, color: tint, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  pools.add(room.pool);
 
   const front = wall(mat, W, 0, near, Math.PI, r > 0);
   const back = wall(mat, W, 0, end, 0, !last);
@@ -237,11 +308,14 @@ data.rooms.forEach((room, r) => {
   for (const x of [-3.4, 3.4]) box(mats.rail, 0.05, 0.05, D - 1.2, x, H - 0.25, mid);
 
   // Bench
-  box(mats.seat, 0.6, 0.09, 2.1, 0, 0.44, mid);
-  for (const dz of [-0.8, 0.8]) box(mats.leg, 0.5, 0.4, 0.06, 0, 0.2, mid + dz);
-  const sh = plane(mats.shadow, 1.3, 2.9, scene, 0, 0.006, mid); sh.rotation.x = -Math.PI / 2; sh.renderOrder = 2;
+  const cushion = new THREE.Mesh(cushionShape, mats.seat);
+  cushion.rotation.x = -Math.PI / 2; cushion.position.set(0, 0.38, mid); building.add(cushion);
+  for (const dz of [-0.8, 0.8]) {
+    for (const x of [-0.24, 0.24]) box(mats.leg, 0.035, 0.36, 0.035, x, 0.18, mid + dz);
+    box(mats.leg, 0.5, 0.03, 0.035, 0, 0.365, mid + dz);
+  }
 
-  rooms.push({ near, end, mid });
+  rooms.push({ near, end, mid, bars });
   walkable.push([-W / 2 + MARGIN, W / 2 - MARGIN, end + MARGIN, near - MARGIN]);
   if (!last) {
     const dz = end - WALL / 2;
@@ -258,11 +332,9 @@ function hang(work, wallGroup, x) {
   const g = new THREE.Group();
   g.position.set(x, HANG, 0);
   wallGroup.add(g);
-  const light = plane(mats.pool, 3.7, 4.2, g, 0, 0.1, 0.012); light.renderOrder = 2;
-  const frame = box(reel ? mats.rail : mats.frame, 1, 1, 0.07, 0, 0, 0.035, g);
-  const mount = reel ? null : plane(mats.mount, 1, 1, g, 0, 0, 0.0715);
-  const surface = new THREE.MeshBasicMaterial({ toneMapped: false });
-  const picture = plane(surface, 1, 1, g, 0, 0, 0.074);
+  const light = plane(data.rooms[work.room].pool, 3.7, 4.2, g, 0, 0.1, 0.012); light.renderOrder = 2;
+  const surface = new THREE.MeshBasicMaterial({ toneMapped: false });   // ungraded, so the art keeps its own colours
+  const picture = plane(surface, 1, 1, g, 0, 0, reel ? 0.04 : 0.032);
   const label = plane(new THREE.MeshBasicMaterial({ map: labelTexture(work) }), 0.4, 0.225, g, 0, 0, 0.02);
   label.userData.label = true;
   const item = { work, picture, label, surface, wallGroup, x };
@@ -270,9 +342,18 @@ function hang(work, wallGroup, x) {
   item.fit = (aspect) => {
     let h = Math.min(MAX_H, MAX_W / aspect), w = h * aspect;
     picture.scale.set(w, h, 1);
-    const m = reel ? 0 : 0.09, f = reel ? 0.03 : 0.045;
-    mount?.scale.set(w + 2 * m, h + 2 * m, 1);
-    frame.scale.set(w + 2 * (m + f), h + 2 * (m + f), 0.07);
+    const m = reel ? 0 : 0.09, f = reel ? 0.03 : 0.065;
+    const W2 = w + 2 * m, H2 = h + 2 * m;
+    const add = (geo, mat) => g.add(new THREE.Mesh(geo, mat));
+    if (reel) add(moulding(W2, H2, [[0, 0.04], [0, 0.05], [0.004, 0.054], [0.026, 0.054], [0.03, 0.05], [0.03, 0]]), mats.rail);
+    else {
+      plane(mats.mount, W2, H2, g, 0, 0, 0.028);
+      add(moulding(w, h, [[0, 0.032], [0.004, 0.036], [0.01, 0.036], [0.014, 0.028]]), mats.slip);
+      add(moulding(W2, H2, [[-0.012, 0.028], [-0.012, 0.042], [-0.004, 0.048], [0.004, 0.044]]), mats.slip);
+      add(moulding(W2, H2, [[0.004, 0.03], [0.004, 0.05], [0.014, 0.064], [0.026, 0.07], [0.038, 0.069], [0.05, 0.06], [0.056, 0.05], [0.065, 0.046], [0.065, 0]]), mats.frame);
+    }
+    // The dark core of the drawn shadow is 176/256 of its width
+    const cs = plane(mats.contact, (W2 + 2 * f) / 0.6875 * 0.98, (H2 + 2 * f) / 0.6875 * 0.98, g, 0, -0.035, 0.014); cs.renderOrder = 3;
     label.position.set(w / 2 + m + f + 0.32, -h / 2 + 0.1, 0.02);
     item.stand = Math.max(1.9, h * 1.25, w * 1.15);
   };
@@ -284,6 +365,7 @@ function hang(work, wallGroup, x) {
 
 // Lamps on the rails, one per work
 const lamps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.065, 0.2, 12), mats.rail, hangings.length);
+const beams = lampBeams(hangings.length, time);
 scene.updateMatrixWorld(true);
 // The tour zigzags down each room and finishes at the far wall, beside the next doorway.
 hangings.forEach((h) => { h.point = h.picture.getWorldPosition(new THREE.Vector3()); });
@@ -294,12 +376,18 @@ hangings.forEach((h, i) => {
   const from = h.point.clone().addScaledVector(h.normal, 2.05); from.y = H - 0.36;
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), h.point.clone().sub(from).normalize());
   lamps.setMatrixAt(i, new THREE.Matrix4().compose(from, q, new THREE.Vector3(1, 1, 1)));
+  beams.setMatrixAt(i, new THREE.Matrix4().compose(from, q, new THREE.Vector3(1, from.distanceTo(h.point), 1)));
 });
-scene.add(lamps);
+scene.add(lamps, beams);
+
+describeRooms(rooms);
+const shafts = rooms.map((r) => sunShafts(setting, r, time));
+const motes = dustMotes(setting, time);
+scene.add(...shafts, motes);
 
 // Headsets need few draw calls: bake each room's fixed parts into one mesh per material.
 {
-  const fixed = new Set([...Object.values(mats), ...blockers.map((m) => m.material)]);
+  const fixed = new Set([...Object.values(mats), ...pools, ...blockers.map((m) => m.material)]);
   const buckets = new Map();
   building.traverse((o) => {
     if (!o.isMesh || !fixed.has(o.material)) return;
@@ -314,7 +402,8 @@ scene.add(lamps);
     for (const o of parts) {
       const g = o.geometry.clone().applyMatrix4(o.matrixWorld), base = out.position.length / 3;
       for (const k in out) for (const v of g.attributes[k].array) out[k].push(v);
-      for (const v of g.index.array) index.push(v + base);
+      if (g.index) for (const v of g.index.array) index.push(v + base);
+      else for (let i = 0; i < g.attributes.position.count; i++) index.push(i + base);
       o.removeFromParent();
     }
     const g = new THREE.BufferGeometry();
@@ -323,7 +412,8 @@ scene.add(lamps);
     g.setAttribute('uv', new THREE.Float32BufferAttribute(out.uv, 2));
     g.setIndex(index);
     const m = new THREE.Mesh(g, parts[0].material);
-    if (m.material === mats.pool) m.renderOrder = 2;
+    if (pools.has(m.material)) m.renderOrder = 2;
+    if (m.material === mats.contact) m.renderOrder = 3;
     building.add(m);
     if (walls.has(parts[0])) blockers.push(m);
   }
@@ -332,24 +422,27 @@ scene.add(lamps);
 // Polished floor: a mirrored copy of the building shows through, more strongly at shallow angles.
 const mirror = building.clone();
 mirror.scale.y = -1;
-const mirrored = new Map(), dropped = [];
+const mirrored = new Map(), dropped = [], plain = new Map();
+// Reflections are blurred by the floor anyway, so they use a much cheaper material.
+const simple = (m) => {
+  if (!plain.has(m)) plain.set(m, new THREE.MeshBasicMaterial({ map: m.map, color: m.color.clone().multiplyScalar(m === mats.ceiling || m === mats.trim ? 0.55 : 0.8) }));
+  return plain.get(m);
+};
 mirror.traverse((o) => {
-  if (o.renderOrder === 2) o.renderOrder = 0;
+  if (o.renderOrder >= 2) o.renderOrder = 0;
+  if (o.material?.isMeshStandardMaterial) o.material = simple(o.material);
   if (o.userData.label) dropped.push(o); else if (o.isMesh) mirrored.set(o.material, o);
 });
 dropped.forEach((o) => o.removeFromParent());
 hangings.forEach((h) => { h.reflection = mirrored.get(h.surface); });
 scene.add(mirror);
-oak.repeat.set(W / 2.4, W / 2.4);
 const floorGeo = new THREE.PlaneGeometry(W, length);
 floorGeo.attributes.uv.array.forEach((v, i, a) => { if (i % 2) a[i] = v * (length / W); });
-const floorMat = lam('#cfc4b4', { map: oak, transparent: true });
-floorMat.onBeforeCompile = (s) => {
-  s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',
-    `float graze = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
-     diffuseColor.a = mix(0.95, 0.66, graze);
-     #include <opaque_fragment>`);
-};
+const floorMat = lit(new THREE.MeshStandardMaterial({ color: '#a3937f', map: oak, normalMap: oakNormal, normalScale: soft(0.35), roughnessMap: oakRough, roughness: 0.95, metalness: 0, transparent: true }), {
+  ...setting,
+  extra: `float graze = pow( 1.0 - abs( dot( normalize( vViewPosition ), normal ) ), 3.0 );
+    diffuseColor.a = 1.0 - mix( 0.05, 0.5, graze ) * ( 1.15 - roughnessFactor );`,
+});
 const floor = new THREE.Mesh(floorGeo, floorMat);
 floor.rotation.x = -Math.PI / 2; floor.position.z = -length / 2; floor.renderOrder = 1;
 scene.add(floor);
@@ -361,6 +454,12 @@ scene.add(marker);
 /* ---------- picture loading: only rooms near the visitor stay in memory ---------- */
 const loader = new THREE.TextureLoader();
 function manageTextures(roomIndex) {
+  shafts.forEach((s, i) => {
+    s.visible = Math.abs(i - roomIndex) <= 1;
+    s.material.depthTest = i !== roomIndex;  // nothing can hide the light of the room you are in
+  });
+  const q = rooms[roomIndex];
+  motes.material.uniforms.uRoom.value.set(q.near, q.end, (q.near - q.end - 3) / q.bars, 0);
   for (const h of hangings) {
     // Beyond the next room only what faces the doorways can be seen.
     const gap = Math.abs(h.work.room - roomIndex);
@@ -536,7 +635,7 @@ function walk(forward, side, facing, dt, speed) {
 const hands = [0, 1].map((i) => {
   const c = renderer.xr.getController(i);
   const line = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.004, 1, 6).rotateX(-Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.6 }));
-  const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.09, 4, 10).rotateX(Math.PI / 2), lam('#30383a'));
+  const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.09, 4, 10).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#30383a', roughness: 0.4 }));
   const h = { c, line, grip, source: null, fire: false, turned: false };
   c.addEventListener('connected', (e) => {
     h.source = e.data;
@@ -583,6 +682,8 @@ async function enterVR() {
     return;
   }
   start(); glide = null; pitch = 0; camera.rotation.set(0, 0, 0);
+  if (pinned === null) quality = 0;
+  frames = 0;
   session.addEventListener('end', () => {
     // Keep the visitor where they were standing in the headset.
     const x = THREE.MathUtils.clamp(lastHead.x, -W / 2 + MARGIN, W / 2 - MARGIN);
@@ -655,6 +756,23 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+/* ---------- automatic quality: 0 full, 1 coarser sunbeams, 2 no sunbeams, 3 no floor reflections ---------- */
+let quality = 0, frames = 0, since = 0;
+const pinned = new URLSearchParams(location.search).get('quality');   // ?quality=0 turns the scaling off
+if (pinned !== null) quality = Number(pinned) || 0;
+document.addEventListener('visibilitychange', () => { frames = 0; });
+function keepSmooth(now) {
+  if (pinned !== null || !started) return;
+  if (frames++ === 0) { since = now; return; }
+  if (frames < 90) return;
+  const ms = (now - since) / (frames - 1);
+  frames = 0;
+  if (quality < 3 && ms > (inVR() ? 15.5 : 24)) {
+    quality++;
+    if (quality > 1 && !inVR()) { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); resize(); }
+  }
+}
+
 /* ---------- frame loop ---------- */
 rig.position.set(0, 0, rooms[0].near - 1);
 let before = 0, lastRoom = -1;
@@ -696,11 +814,16 @@ renderer.setAnimationLoop((now) => {
     h.video.volume = THREE.MathUtils.clamp(1.3 - away / 8, 0, 1);
     if (away > 11) h.video.pause();
   }
+  if (!calm) time.value = now / 1000;
+  keepSmooth(now);
+  for (const s of shafts) { s.material.uniforms.uSteps.value = Math.round((inVR() ? 10 : 20) / (quality ? 2 : 1)); if (quality > 1) s.visible = false; }
+  motes.visible = quality < 2; mirror.visible = quality < 3;
+  motes.material.uniforms.uScale.value = inVR() ? 1800 : renderer.domElement.height;
   renderer.render(scene, camera);
 });
 $('#enter').disabled = false;
 $('#enter').textContent = 'Enter the gallery';
 
 // Small read-out used by automated checks
-window.galleryState = () => ({ room: lastRoom, x: head.x, z: head.z, yaw: inVR() ? headYaw() : yaw, current, vr: inVR(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: hangings.map((h) => h.point.toArray()) });
+window.galleryState = () => ({ quality, room: lastRoom, x: head.x, z: head.z, yaw: inVR() ? headYaw() : yaw, current, vr: inVR(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: hangings.map((h) => h.point.toArray()) });
 window.galleryState.go = goTo;
